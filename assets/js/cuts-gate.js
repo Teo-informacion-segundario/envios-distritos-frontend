@@ -19,17 +19,21 @@
       '<h3 id="lnCutsGateTitle">Cortes bloqueados</h3>',
       '<p id="lnCutsGateMessage" role="status" aria-live="polite">Verificando la autorización del mes...</p>',
     '</div>',
-    '<button type="button" id="lnAllowCuts" class="ln-allow-cuts" disabled>',
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
-      '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
-      '<span>Permitir Cortes</span>',
-    '</button>'
+    '<div class="ln-cuts-gate-actions">',
+      '<button type="button" id="lnCheckCuts" class="ln-check-cuts" hidden>Verificar estado</button>',
+      '<button type="button" id="lnAllowCuts" class="ln-allow-cuts" disabled>',
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">',
+        '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
+        '<span>Permitir Cortes</span>',
+      '</button>',
+    '</div>'
   ].join('');
   mount.appendChild(panel);
 
   const title = panel.querySelector('#lnCutsGateTitle');
   const message = panel.querySelector('#lnCutsGateMessage');
   const allowButton = panel.querySelector('#lnAllowCuts');
+  const checkButton = panel.querySelector('#lnCheckCuts');
 
   // Dialogo propio: reemplaza confirm() por una interfaz consistente con TOGA.
   const overlay = document.createElement('div');
@@ -82,6 +86,8 @@
   let requestedPeriod = null;
   let pendingRunId = null;
   let focusBeforeModal = null;
+  let processingObservedAt = null;
+  const LONG_PROCESS_MS = 8 * 60 * 1000;
 
   function periodLabel(code) {
     if (!/^\d{6}$/.test(String(code))) return 'mes actual';
@@ -202,6 +208,8 @@
     // Nunca usar aprobaciones antiguas ni estados del navegador como autorizacion.
     allowed = flow2Ready && data.estado === 'habilitado' && data.permitido === true;
     processing = flow2Ready && data.estado === 'procesando';
+    if (processing && processingObservedAt === null) processingObservedAt = Date.now();
+    if (!processing) processingObservedAt = null;
     canAllow = flow2Ready && data.puede_iniciar && !processing && !allowed;
 
     applyLock(!allowed);
@@ -215,8 +223,15 @@
       title.textContent = 'Cortes habilitados';
       message.textContent = 'Histórico depurado y verificado para ' + label + '. Generar corte e Historial están disponibles.';
     } else if (processing) {
-      title.textContent = 'Procesando listas negras';
-      message.textContent = 'Cruzando el histórico y verificando la subida a Google Drive. Los cortes seguirán bloqueados.';
+      const prolonged = processingObservedAt !== null &&
+        Date.now() - processingObservedAt >= LONG_PROCESS_MS;
+      title.textContent = prolonged ? 'Actualización sin confirmar' : 'Procesando listas negras';
+      message.textContent = prolonged
+        ? 'FastAPI todavía informa que el proceso está abierto. Si n8n terminó con error, revisa la ejecución y realiza una recuperación segura. Los cortes permanecen bloqueados.'
+        : 'Esperando la confirmación del cruce y de Google Drive. Si n8n falla, los cortes seguirán bloqueados hasta recuperar la ejecución.';
+      if (prolonged && modalPhase === 'processing') {
+        modalNote.textContent = 'Sin confirmación final. Consulta la ejecución en n8n; no inicies otro corte mientras FastAPI muestre procesando.';
+      }
     } else if (data.estado === 'fallido') {
       title.textContent = 'No se completó el proceso';
       message.textContent = 'La actualización del histórico no se confirmó. Los cortes siguen bloqueados. Revisa el resultado del flujo.';
@@ -225,6 +240,7 @@
       message.textContent = 'El histórico debe procesarse y publicarse para habilitar los cortes de ' + label + '.';
     }
 
+    checkButton.hidden = !(processing || data.estado === 'fallido');
     allowButton.disabled = !canAllow || busy;
     allowButton.querySelector('span').textContent = allowed
       ? 'Cortes permitidos'
@@ -284,6 +300,18 @@
       return null;
     }
   }
+
+  checkButton.addEventListener('click', async () => {
+    if (checkButton.disabled) return;
+    checkButton.disabled = true;
+    checkButton.textContent = 'Verificando...';
+    try {
+      await refreshStatus();
+    } finally {
+      checkButton.disabled = false;
+      checkButton.textContent = 'Verificar estado';
+    }
+  });
 
   allowButton.addEventListener('click', () => {
     if (busy || !authenticated || allowed || !canAllow || processing || !period) return;
