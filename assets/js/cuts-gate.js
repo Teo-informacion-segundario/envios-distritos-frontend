@@ -129,6 +129,7 @@
     panel.classList.remove('is-allowed');
     title.textContent = 'Cortes bloqueados';
     message.textContent = messageText;
+    checkButton.hidden = true;
     allowButton.disabled = true;
   }
 
