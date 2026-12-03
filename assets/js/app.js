@@ -19,6 +19,8 @@
     ['LA_VICTORIA', 'La Victoria'],
     ['BRENA', 'Breña'],
     ['ATE', 'Ate'],
+    ['CHORRILLOS', 'Chorrillos'],
+    ['SAN_MARTIN_DE_PORRES', 'San Martín de Porres'],
     ['LIMA_NORTE', 'Lima Norte'],
     ['BELLAVISTA', 'Bellavista'],
     ['MULTIDISTRITO', 'Multidistrito']
