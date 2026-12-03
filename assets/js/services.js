@@ -33,7 +33,26 @@
     serviceDistrict2: document.querySelector('#serviceDistrict2'),
     serviceQuantity1: document.querySelector('#serviceQuantity1'),
     serviceQuantity2: document.querySelector('#serviceQuantity2'),
+    serviceSingleQuantity1: document.querySelector('#serviceSingleQuantity1'),
+    serviceSingleQuantity2: document.querySelector('#serviceSingleQuantity2'),
+    serviceCombinedQuantity1: document.querySelector('#serviceCombinedQuantity1'),
+    serviceCombinedQuantity2: document.querySelector('#serviceCombinedQuantity2'),
+    serviceCustomize1: document.querySelector('#serviceCustomize1'),
+    serviceCustomize2: document.querySelector('#serviceCustomize2'),
+    serviceCustomFields1: document.querySelector('#serviceCustomFields1'),
+    serviceCustomFields2: document.querySelector('#serviceCustomFields2'),
+    serviceEmailQuantity1: document.querySelector('#serviceEmailQuantity1'),
+    serviceWhatsappQuantity1: document.querySelector('#serviceWhatsappQuantity1'),
+    serviceEmailQuantity2: document.querySelector('#serviceEmailQuantity2'),
+    serviceWhatsappQuantity2: document.querySelector('#serviceWhatsappQuantity2'),
+    serviceDistrictCard2: document.querySelector('#serviceDistrictCard2'),
+    serviceAddDistrict2: document.querySelector('#serviceAddDistrict2'),
+    serviceRemoveDistrict2: document.querySelector('#serviceRemoveDistrict2'),
+    serviceSingleTotalSummary: document.querySelector('#serviceSingleTotalSummary'),
+    serviceCombinedTotalSummary: document.querySelector('#serviceCombinedTotalSummary'),
     serviceTotal: document.querySelector('#serviceTotal'),
+    serviceEmailTotal: document.querySelector('#serviceEmailTotal'),
+    serviceWhatsappTotal: document.querySelector('#serviceWhatsappTotal'),
     serviceExportEstimate: document.querySelector('#serviceExportEstimate'),
     availabilityButton: document.querySelector('#availabilityButton'),
     availabilityPanel: document.querySelector('#availabilityPanel'),
@@ -72,6 +91,10 @@
   let serviceBusy = false;
   let servicePlaceholderTimer = null;
   let servicePlaceholderIndex = 0;
+  let secondDistrictActive = false;
+
+  const DEFAULT_SERVICE_EMAIL_QUANTITY = 4000;
+  const DEFAULT_SERVICE_WHATSAPP_QUANTITY = 2000;
 
   const SERVICE_CODE_EXAMPLES = [
     '0-40-340-4161-102026-2012',
@@ -165,28 +188,122 @@
     return null;
   }
 
+  function isCombinedService() {
+    return getServiceType() === 'EMAIL_Y_WHATSAPP';
+  }
+
+  function setSecondDistrictActive(active, options = {}) {
+    secondDistrictActive = Boolean(active);
+
+    els.serviceDistrictCard2?.classList.toggle('is-active', secondDistrictActive);
+    els.serviceDistrictCard2?.setAttribute('aria-hidden', secondDistrictActive ? 'false' : 'true');
+    els.serviceAddDistrict2?.classList.toggle('is-hidden-control', secondDistrictActive);
+    els.serviceAddDistrict2?.setAttribute('aria-expanded', secondDistrictActive ? 'true' : 'false');
+
+    if (!secondDistrictActive && options.clear !== false) {
+      els.serviceDistrict2.value = '';
+      els.serviceQuantity2.value = '';
+      els.serviceCustomize2.checked = false;
+      els.serviceEmailQuantity2.value = '';
+      els.serviceWhatsappQuantity2.value = '';
+      syncCustomQuantityPanel(2);
+    }
+
+    updateSecondDistrictState();
+    updateServiceSummary();
+  }
+
   function clearSecondDistrict() {
-    els.serviceDistrict2.value = '';
-    els.serviceQuantity2.value = '';
+    setSecondDistrictActive(false);
+  }
+
+  function readCombinedQuantity(index, channel) {
+    const customize = index === 1 ? els.serviceCustomize1 : els.serviceCustomize2;
+    const input = channel === 'EMAIL'
+      ? (index === 1 ? els.serviceEmailQuantity1 : els.serviceEmailQuantity2)
+      : (index === 1 ? els.serviceWhatsappQuantity1 : els.serviceWhatsappQuantity2);
+    const fallback = channel === 'EMAIL'
+      ? DEFAULT_SERVICE_EMAIL_QUANTITY
+      : DEFAULT_SERVICE_WHATSAPP_QUANTITY;
+
+    if (!customize?.checked) return fallback;
+
+    const raw = String(input?.value ?? '').trim();
+    if (!raw) return fallback;
+
+    return Number(raw);
+  }
+
+  function syncCustomQuantityPanel(index) {
+    const customize = index === 1 ? els.serviceCustomize1 : els.serviceCustomize2;
+    const panel = index === 1 ? els.serviceCustomFields1 : els.serviceCustomFields2;
+    const emailInput = index === 1 ? els.serviceEmailQuantity1 : els.serviceEmailQuantity2;
+    const whatsappInput = index === 1 ? els.serviceWhatsappQuantity1 : els.serviceWhatsappQuantity2;
+    const enabled = Boolean(customize?.checked);
+
+    panel?.classList.toggle('is-active', enabled);
+    panel?.setAttribute('aria-hidden', enabled ? 'false' : 'true');
+
+    if (enabled) {
+      if (!String(emailInput.value).trim()) emailInput.value = String(DEFAULT_SERVICE_EMAIL_QUANTITY);
+      if (!String(whatsappInput.value).trim()) whatsappInput.value = String(DEFAULT_SERVICE_WHATSAPP_QUANTITY);
+    }
+
+    emailInput.disabled = serviceBusy || !enabled || (index === 2 && !secondDistrictActive);
+    whatsappInput.disabled = serviceBusy || !enabled || (index === 2 && !secondDistrictActive);
+  }
+
+  function syncServiceTypeUi() {
+    const combined = isCombinedService();
+
+    [1, 2].forEach(index => {
+      const single = index === 1 ? els.serviceSingleQuantity1 : els.serviceSingleQuantity2;
+      const combinedPanel = index === 1 ? els.serviceCombinedQuantity1 : els.serviceCombinedQuantity2;
+
+      single?.classList.toggle('is-hidden', combined);
+      combinedPanel?.classList.toggle('is-hidden', !combined);
+
+      if (combined) syncCustomQuantityPanel(index);
+    });
+
+    els.serviceSingleTotalSummary?.classList.toggle('is-hidden', combined);
+    els.serviceCombinedTotalSummary?.classList.toggle('is-hidden', !combined);
+
     updateSecondDistrictState();
     updateServiceSummary();
   }
 
   function clearInvalidQuantities() {
     const invalid = [];
+    const indexes = secondDistrictActive ? [1, 2] : [1];
 
-    const q1 = Number(els.serviceQuantity1.value);
-    if (!Number.isInteger(q1) || q1 <= 0) {
-      els.serviceQuantity1.value = '';
-      invalid.push('Distrito 1');
-    }
+    if (isCombinedService()) {
+      indexes.forEach(index => {
+        const email = readCombinedQuantity(index, 'EMAIL');
+        const whatsapp = readCombinedQuantity(index, 'WHATSAPP');
 
-    if (els.serviceDistrict2.value) {
-      const q2 = Number(els.serviceQuantity2.value);
-      if (!Number.isInteger(q2) || q2 <= 0) {
-        els.serviceQuantity2.value = '';
-        invalid.push('Distrito 2');
-      }
+        if (!Number.isInteger(email) || email <= 0) {
+          const input = index === 1 ? els.serviceEmailQuantity1 : els.serviceEmailQuantity2;
+          input.value = '';
+          invalid.push('EMAIL de Distrito ' + index);
+        }
+
+        if (!Number.isInteger(whatsapp) || whatsapp <= 0) {
+          const input = index === 1 ? els.serviceWhatsappQuantity1 : els.serviceWhatsappQuantity2;
+          input.value = '';
+          invalid.push('WHATSAPP de Distrito ' + index);
+        }
+      });
+    } else {
+      indexes.forEach(index => {
+        const input = index === 1 ? els.serviceQuantity1 : els.serviceQuantity2;
+        const value = Number(input.value);
+
+        if (!Number.isInteger(value) || value <= 0) {
+          input.value = '';
+          invalid.push('Distrito ' + index);
+        }
+      });
     }
 
     if (invalid.length) updateServiceSummary();
@@ -269,7 +386,7 @@
       .map(option => '<option value="' + escapeHtml(option.value) + '">' + escapeHtml(option.label) + '</option>')
       .join('');
 
-    els.serviceDistrict2.innerHTML = '<option value="">Sin segundo distrito</option>' + options
+    els.serviceDistrict2.innerHTML = '<option value="">Seleccionar distrito</option>' + options
       .map(option => '<option value="' + escapeHtml(option.value) + '">' + escapeHtml(option.label) + '</option>')
       .join('');
   }
@@ -283,33 +400,69 @@
     return PHYSICAL_SOURCES[district] || [district];
   }
 
-  function districtRequests() {
-    const requests = [];
+  function districtRequest(index) {
+    const district = index === 1 ? els.serviceDistrict1.value : els.serviceDistrict2.value;
+    if (!district) return null;
 
-    const quantity1 = Number(els.serviceQuantity1.value);
-    if (els.serviceDistrict1.value) {
-      requests.push({
-        distrito: els.serviceDistrict1.value,
-        cantidad: quantity1
-      });
+    if (isCombinedService()) {
+      const cantidadEmail = readCombinedQuantity(index, 'EMAIL');
+      const cantidadWhatsapp = readCombinedQuantity(index, 'WHATSAPP');
+
+      return {
+        distrito: district,
+        cantidad: Math.max(cantidadEmail, cantidadWhatsapp),
+        cantidad_email: cantidadEmail,
+        cantidad_whatsapp: cantidadWhatsapp
+      };
     }
 
-    const district2 = els.serviceDistrict2.value;
-    const quantity2 = Number(els.serviceQuantity2.value);
-    if (district2) {
-      requests.push({
-        distrito: district2,
-        cantidad: quantity2
-      });
+    const input = index === 1 ? els.serviceQuantity1 : els.serviceQuantity2;
+    return {
+      distrito: district,
+      cantidad: Number(input.value)
+    };
+  }
+
+  function districtRequests() {
+    const requests = [];
+    const first = districtRequest(1);
+    if (first) requests.push(first);
+
+    if (secondDistrictActive) {
+      const second = districtRequest(2);
+      if (second) requests.push(second);
     }
 
     return requests;
   }
 
+  function serviceTotals() {
+    const requests = districtRequests();
+
+    if (isCombinedService()) {
+      const email = requests.reduce((sum, item) => sum + Number(item.cantidad_email || 0), 0);
+      const whatsapp = requests.reduce((sum, item) => sum + Number(item.cantidad_whatsapp || 0), 0);
+      const pool = requests.reduce((sum, item) => sum + Number(item.cantidad || 0), 0);
+
+      return {
+        pool,
+        email,
+        whatsapp,
+        exported: email + whatsapp
+      };
+    }
+
+    const pool = requests.reduce((sum, item) => sum + (Number.isFinite(item.cantidad) ? item.cantidad : 0), 0);
+    return {
+      pool,
+      email: getServiceType() === 'EMAIL' ? pool : 0,
+      whatsapp: getServiceType() === 'WHATSAPP' ? pool : 0,
+      exported: pool
+    };
+  }
+
   function totalRequested() {
-    return districtRequests().reduce((sum, item) => {
-      return sum + (Number.isFinite(item.cantidad) ? item.cantidad : 0);
-    }, 0);
+    return serviceTotals().pool;
   }
 
   function validateServiceRequest() {
@@ -326,9 +479,8 @@
     const invalidQuantities = clearInvalidQuantities();
     if (invalidQuantities.length) {
       throw new Error(
-        invalidQuantities.length === 2
-          ? 'Las cantidades de Distrito 1 y Distrito 2 deben ser enteros mayores a 0. Se limpiaron ambos campos.'
-          : 'La cantidad de ' + invalidQuantities[0] + ' debe ser un entero mayor a 0. Se limpió el campo.'
+        'Revisa estas cantidades: ' + invalidQuantities.join(', ') +
+        '. Deben ser enteros mayores a 0.'
       );
     }
 
@@ -336,6 +488,10 @@
 
     if (requests.length < 1 || requests.length > 2) {
       throw new Error('Selecciona uno o dos distritos.');
+    }
+
+    if (secondDistrictActive && !els.serviceDistrict2.value) {
+      throw new Error('Selecciona el Distrito 2 o quítalo de la solicitud.');
     }
 
     if (requests.length === 2) {
@@ -378,32 +534,62 @@
   }
 
   function updateSecondDistrictState() {
-    const enabled = Boolean(els.serviceDistrict2.value);
-    els.serviceQuantity2.disabled = !enabled || serviceBusy;
-    if (!enabled) els.serviceQuantity2.value = '';
+    const combined = isCombinedService();
+
+    els.serviceDistrict2.disabled = serviceBusy || !secondDistrictActive;
+    els.serviceQuantity2.disabled = serviceBusy || !secondDistrictActive || combined;
+    els.serviceQuantity1.disabled = serviceBusy || combined;
+    els.serviceCustomize1.disabled = serviceBusy || !combined;
+    els.serviceCustomize2.disabled = serviceBusy || !combined || !secondDistrictActive;
+    els.serviceAddDistrict2.disabled = serviceBusy;
+    els.serviceRemoveDistrict2.disabled = serviceBusy;
+
+    syncCustomQuantityPanel(1);
+    syncCustomQuantityPanel(2);
   }
 
   function updateServiceSummary() {
     if (!isServices()) return;
 
     const districtNames = [districtLabel(els.serviceDistrict1)];
-    if (els.serviceDistrict2.value) districtNames.push(districtLabel(els.serviceDistrict2));
+    if (secondDistrictActive && els.serviceDistrict2.value) {
+      districtNames.push(districtLabel(els.serviceDistrict2));
+    }
 
-    const total = totalRequested();
+    const totals = serviceTotals();
     const type = getServiceType();
 
     els.summaryPeriodo.textContent = serviceAvailability?.periodo || 'Automático';
     els.summaryCanal.textContent = 'SERVICIOS · ' + serviceTypeLabel(type);
     els.summaryDistrito.textContent = districtNames.filter(Boolean).join(' + ') || '—';
-    els.summaryCantidad.textContent = total > 0 ? number(total) : '—';
     els.summaryServiceCode.textContent = els.serviceCode.value.trim() || '—';
 
-    els.serviceTotal.textContent = number(total);
+    if (isCombinedService()) {
+      els.summaryCantidad.textContent =
+        'EMAIL ' + number(totals.email) +
+        ' · WHATSAPP ' + number(totals.whatsapp);
 
-    if (!serviceAvailability) {
-      els.serviceExportEstimate.textContent = type === 'EMAIL_Y_WHATSAPP'
-        ? number(total * 2) + ' filas estimadas: mismo grupo para EMAIL y WHATSAPP.'
-        : number(total) + ' filas estimadas para ' + serviceTypeLabel(type) + '.';
+      els.serviceEmailTotal.textContent = number(totals.email);
+      els.serviceWhatsappTotal.textContent = number(totals.whatsapp);
+
+      if (!serviceAvailability) {
+        els.serviceExportEstimate.textContent =
+          number(totals.exported) +
+          ' filas estimadas · pool único de ' +
+          number(totals.pool) +
+          ' leads.';
+      }
+    } else {
+      els.summaryCantidad.textContent = totals.pool > 0 ? number(totals.pool) : '—';
+      els.serviceTotal.textContent = number(totals.pool);
+
+      if (!serviceAvailability) {
+        els.serviceExportEstimate.textContent =
+          number(totals.pool) +
+          ' filas estimadas para ' +
+          serviceTypeLabel(type) +
+          '.';
+      }
     }
   }
 
@@ -429,6 +615,15 @@
       els.serviceDistrict1,
       els.serviceDistrict2,
       els.serviceQuantity1,
+      els.serviceQuantity2,
+      els.serviceCustomize1,
+      els.serviceCustomize2,
+      els.serviceEmailQuantity1,
+      els.serviceWhatsappQuantity1,
+      els.serviceEmailQuantity2,
+      els.serviceWhatsappQuantity2,
+      els.serviceAddDistrict2,
+      els.serviceRemoveDistrict2,
       ...document.querySelectorAll('input[name="serviceType"]'),
       ...document.querySelectorAll('input[name="canal"]')
     ].forEach(control => {
@@ -461,6 +656,7 @@
     if (active) {
       els.periodo.disabled = true;
       clearServiceAvailability();
+      syncServiceTypeUi();
       updateSecondDistrictState();
       updateServiceSummary();
       syncServicePlaceholderVisibility();
@@ -533,10 +729,16 @@
   }
 
   function districtResultRows(result) {
+    const combined = (result.tipo || getServiceType()) === 'EMAIL_Y_WHATSAPP';
+
     return (result.distritos || []).map(item => {
+      const requested = combined
+        ? 'E ' + number(item.solicitado_email || 0) + ' · W ' + number(item.solicitado_whatsapp || 0)
+        : number(item.solicitado);
+
       return '<div class="service-result-row">' +
         '<strong>' + escapeHtml(item.distrito_nombre || item.distrito) + '</strong>' +
-        '<span class="service-result-stat"><span>Solicitado</span><b>' + number(item.solicitado) + '</b></span>' +
+        '<span class="service-result-stat"><span>' + (combined ? 'EMAIL / WA' : 'Solicitado') + '</span><b>' + requested + '</b></span>' +
         '<span class="service-result-stat"><span>Nuevos</span><b>' + number(item.nuevo_disponible) + '</b></span>' +
         '<span class="service-result-stat"><span>Reutilizables</span><b>' + number(item.reutilizable) + '</b></span>' +
       '</div>';
@@ -565,12 +767,21 @@
       return;
     }
 
-    const total = Number(serviceAvailability.total_por_tipo || totalRequested());
+    const total = Number(serviceAvailability.total_pool_leads || serviceAvailability.total_por_tipo || totalRequested());
     const exported = Number(serviceAvailability.total_filas_exportadas_estimadas || total);
 
-    els.expectedResult.textContent = getServiceType() === 'EMAIL_Y_WHATSAPP'
-      ? number(total) + ' personas · ' + number(exported) + ' filas exportadas'
-      : number(total) + ' registros listos para generar';
+    if (getServiceType() === 'EMAIL_Y_WHATSAPP') {
+      const channelTotals = serviceAvailability.totales_por_canal || serviceTotals();
+
+      els.expectedResult.textContent =
+        'EMAIL ' + number(channelTotals.EMAIL ?? channelTotals.email) +
+        ' · WHATSAPP ' + number(channelTotals.WHATSAPP ?? channelTotals.whatsapp) +
+        ' · pool ' + number(total) +
+        ' leads · ' + number(exported) +
+        ' filas exportadas';
+    } else {
+      els.expectedResult.textContent = number(total) + ' registros listos para generar';
+    }
   }
 
   function renderServiceAvailability(result) {
@@ -625,11 +836,22 @@
       setStep(2);
     }
 
-    els.serviceExportEstimate.textContent =
-      number(result.total_filas_exportadas_estimadas || requested) +
-      ' filas estimadas para ' +
-      (Array.isArray(result.tipos_generados) ? result.tipos_generados.join(' + ') : serviceTypeLabel(result.tipo || getServiceType())) +
-      '.';
+    if ((result.tipo || getServiceType()) === 'EMAIL_Y_WHATSAPP') {
+      const channelTotals = result.totales_por_canal || {};
+      const pool = Number(result.total_pool_leads || result.total_por_tipo || requested);
+
+      els.serviceExportEstimate.textContent =
+        'EMAIL ' + number(channelTotals.EMAIL || 0) +
+        ' · WHATSAPP ' + number(channelTotals.WHATSAPP || 0) +
+        ' · pool único de ' + number(pool) +
+        ' leads.';
+    } else {
+      els.serviceExportEstimate.textContent =
+        number(result.total_filas_exportadas_estimadas || requested) +
+        ' filas estimadas para ' +
+        (Array.isArray(result.tipos_generados) ? result.tipos_generados.join(' + ') : serviceTypeLabel(result.tipo || getServiceType())) +
+        '.';
+    }
 
     updateServiceSummary();
     updateServiceGenerateState();
@@ -705,7 +927,7 @@
     const fresh = districts.reduce((sum, item) => sum + Number(item.nuevos || 0), 0);
     const reused = districts.reduce((sum, item) => sum + Number(item.reutilizados || 0), 0);
     const type = result.tipo || getServiceType();
-    const exported = Number(result.total_filas_exportadas || (type === 'EMAIL_Y_WHATSAPP' ? generated * 2 : generated));
+    const exported = Number(result.total_filas_exportadas || generated);
 
     els.successMessage.textContent =
       'Servicio ' + (result.codigo_servicio || els.serviceCode.value.trim()) + ' generado y confirmado.';
@@ -735,12 +957,18 @@
     els.serviceCode.value = '';
     syncServicePlaceholderVisibility();
     els.serviceQuantity1.value = '';
-    els.serviceDistrict2.value = '';
     els.serviceQuantity2.value = '';
+    els.serviceCustomize1.checked = false;
+    els.serviceCustomize2.checked = false;
+    els.serviceEmailQuantity1.value = '';
+    els.serviceWhatsappQuantity1.value = '';
+    els.serviceEmailQuantity2.value = '';
+    els.serviceWhatsappQuantity2.value = '';
     els.serviceAllowReuse.checked = false;
 
+    setSecondDistrictActive(false);
     setServiceControlsLocked(false);
-    updateSecondDistrictState();
+    syncServiceTypeUi();
     updateServiceSummary();
 
     els.successPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -842,13 +1070,23 @@
 
     els.serviceCode.value = '';
     syncServicePlaceholderVisibility();
+
     els.serviceQuantity1.value = '';
-    els.serviceDistrict2.value = '';
     els.serviceQuantity2.value = '';
+    els.serviceCustomize1.checked = false;
+    els.serviceCustomize2.checked = false;
+    els.serviceEmailQuantity1.value = '';
+    els.serviceWhatsappQuantity1.value = '';
+    els.serviceEmailQuantity2.value = '';
+    els.serviceWhatsappQuantity2.value = '';
+
     els.serviceAllowReuse.checked = false;
     els.serviceExportEstimate.textContent = 'La estimación final se mostrará al consultar disponibilidad.';
     els.serviceReusePanel.classList.add('is-hidden');
 
+    setSecondDistrictActive(false);
+    syncCustomQuantityPanel(1);
+    syncCustomQuantityPanel(2);
     restoreMetricLabels();
     syncMode();
   }
@@ -862,19 +1100,50 @@
       input.addEventListener('change', syncMode);
     });
 
+    document.querySelectorAll('input[name="serviceType"]').forEach(input => {
+      input.addEventListener('change', () => {
+        clearServiceAvailability();
+        syncServiceTypeUi();
+      });
+    });
+
     [
       els.serviceCode,
       els.serviceDistrict1,
       els.serviceDistrict2,
       els.serviceQuantity1,
       els.serviceQuantity2,
-      ...document.querySelectorAll('input[name="serviceType"]')
+      els.serviceEmailQuantity1,
+      els.serviceWhatsappQuantity1,
+      els.serviceEmailQuantity2,
+      els.serviceWhatsappQuantity2
     ].forEach(input => {
       input?.addEventListener('input', updateServiceSummary);
-      input?.addEventListener('change', () => {
-        updateSecondDistrictState();
-        updateServiceSummary();
-      });
+      input?.addEventListener('change', updateServiceSummary);
+    });
+
+    els.serviceCustomize1?.addEventListener('change', () => {
+      syncCustomQuantityPanel(1);
+      updateServiceSummary();
+    });
+
+    els.serviceCustomize2?.addEventListener('change', () => {
+      syncCustomQuantityPanel(2);
+      updateServiceSummary();
+    });
+
+    els.serviceAddDistrict2?.addEventListener('click', () => {
+      if (serviceBusy) return;
+      setSecondDistrictActive(true, { clear: false });
+
+      window.setTimeout(() => {
+        els.serviceDistrict2?.focus();
+      }, 180);
+    });
+
+    els.serviceRemoveDistrict2?.addEventListener('click', () => {
+      if (serviceBusy) return;
+      clearSecondDistrict();
     });
 
     els.serviceAllowReuse.addEventListener('change', updateServiceGenerateState);
@@ -899,6 +1168,8 @@
   }
 
   buildDistrictOptions();
+  setSecondDistrictActive(false, { clear: false });
   bind();
+  syncServiceTypeUi();
   syncMode();
 })();

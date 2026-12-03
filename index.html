@@ -213,46 +213,149 @@
               </div>
 
               <div class="service-districts">
-                <div class="service-district-card">
+                <div class="service-district-card" data-service-district-card="1">
                   <div class="service-district-card__title">
                     <strong>Distrito 1</strong>
                     <span>Obligatorio</span>
                   </div>
+
                   <div class="field-grid field-grid--2">
                     <label class="field">
                       <span>Distrito</span>
                       <select id="serviceDistrict1"></select>
                     </label>
-                    <label class="field">
+
+                    <label class="field service-single-quantity" id="serviceSingleQuantity1">
                       <span>Cantidad</span>
                       <input id="serviceQuantity1" type="number" min="1" step="1" placeholder="Ej. 5000" />
                     </label>
                   </div>
+
+                  <div class="service-combined-quantity is-hidden" id="serviceCombinedQuantity1">
+                    <div class="service-channel-defaults" aria-label="Cantidades por defecto del Distrito 1">
+                      <div class="service-channel-card">
+                        <span>EMAIL</span>
+                        <strong>4,000</strong>
+                        <small>por defecto</small>
+                      </div>
+                      <div class="service-channel-card">
+                        <span>WHATSAPP</span>
+                        <strong>2,000</strong>
+                        <small>por defecto</small>
+                      </div>
+                    </div>
+
+                    <label class="service-customize-toggle" for="serviceCustomize1">
+                      <span class="service-switch">
+                        <input id="serviceCustomize1" type="checkbox" />
+                        <span class="service-switch__track" aria-hidden="true"></span>
+                      </span>
+                      <span class="service-customize-toggle__copy">
+                        <strong>Personalizar cantidades</strong>
+                        <small>Si no lo activas se usarán automáticamente 4,000 EMAIL y 2,000 WHATSAPP.</small>
+                      </span>
+                    </label>
+
+                    <div class="service-custom-fields" id="serviceCustomFields1" aria-hidden="true">
+                      <label class="field">
+                        <span>EMAIL</span>
+                        <input id="serviceEmailQuantity1" type="number" min="1" step="1" placeholder="4000" />
+                      </label>
+                      <label class="field">
+                        <span>WHATSAPP</span>
+                        <input id="serviceWhatsappQuantity1" type="number" min="1" step="1" placeholder="2000" />
+                      </label>
+                    </div>
+                  </div>
                 </div>
 
-                <div class="service-district-card service-district-card--optional">
-                  <div class="service-district-card__title">
-                    <strong>Distrito 2</strong>
-                    <span>Opcional</span>
-                  </div>
-                  <div class="field-grid field-grid--2">
-                    <label class="field">
-                      <span>Distrito</span>
-                      <select id="serviceDistrict2"></select>
-                    </label>
-                    <label class="field">
-                      <span>Cantidad</span>
-                      <input id="serviceQuantity2" type="number" min="1" step="1" placeholder="Ej. 2500" disabled />
-                    </label>
+                <button class="service-add-district" type="button" id="serviceAddDistrict2" aria-expanded="false" aria-controls="serviceDistrictCard2">
+                  <span class="service-add-district__icon" aria-hidden="true">+</span>
+                  <span>Agregar segundo distrito</span>
+                </button>
+
+                <div class="service-district-slot" id="serviceDistrictCard2" aria-hidden="true">
+                  <div class="service-district-card service-district-card--optional" data-service-district-card="2">
+                    <div class="service-district-card__title">
+                      <strong>Distrito 2</strong>
+                      <div class="service-district-card__actions">
+                        <span>Opcional</span>
+                        <button type="button" class="service-remove-district" id="serviceRemoveDistrict2" aria-label="Quitar segundo distrito">Quitar</button>
+                      </div>
+                    </div>
+
+                    <div class="field-grid field-grid--2">
+                      <label class="field">
+                        <span>Distrito</span>
+                        <select id="serviceDistrict2"></select>
+                      </label>
+
+                      <label class="field service-single-quantity" id="serviceSingleQuantity2">
+                        <span>Cantidad</span>
+                        <input id="serviceQuantity2" type="number" min="1" step="1" placeholder="Ej. 2500" />
+                      </label>
+                    </div>
+
+                    <div class="service-combined-quantity is-hidden" id="serviceCombinedQuantity2">
+                      <div class="service-channel-defaults" aria-label="Cantidades por defecto del Distrito 2">
+                        <div class="service-channel-card">
+                          <span>EMAIL</span>
+                          <strong>4,000</strong>
+                          <small>por defecto</small>
+                        </div>
+                        <div class="service-channel-card">
+                          <span>WHATSAPP</span>
+                          <strong>2,000</strong>
+                          <small>por defecto</small>
+                        </div>
+                      </div>
+
+                      <label class="service-customize-toggle" for="serviceCustomize2">
+                        <span class="service-switch">
+                          <input id="serviceCustomize2" type="checkbox" />
+                          <span class="service-switch__track" aria-hidden="true"></span>
+                        </span>
+                        <span class="service-customize-toggle__copy">
+                          <strong>Personalizar cantidades</strong>
+                          <small>Este distrito usa sus propios valores por canal.</small>
+                        </span>
+                      </label>
+
+                      <div class="service-custom-fields" id="serviceCustomFields2" aria-hidden="true">
+                        <label class="field">
+                          <span>EMAIL</span>
+                          <input id="serviceEmailQuantity2" type="number" min="1" step="1" placeholder="4000" />
+                        </label>
+                        <label class="field">
+                          <span>WHATSAPP</span>
+                          <input id="serviceWhatsappQuantity2" type="number" min="1" step="1" placeholder="2000" />
+                        </label>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
 
               <div class="service-total-strip">
-                <div>
-                  <span>Total solicitado por tipo</span>
+                <div id="serviceSingleTotalSummary">
+                  <span>Total solicitado</span>
                   <strong id="serviceTotal">0</strong>
                 </div>
+
+                <div class="service-channel-totals is-hidden" id="serviceCombinedTotalSummary">
+                  <span>Total solicitado por tipo</span>
+                  <div class="service-channel-totals__grid">
+                    <div>
+                      <small>EMAIL</small>
+                      <strong id="serviceEmailTotal">0</strong>
+                    </div>
+                    <div>
+                      <small>WHATSAPP</small>
+                      <strong id="serviceWhatsappTotal">0</strong>
+                    </div>
+                  </div>
+                </div>
+
                 <small id="serviceExportEstimate">La estimación final se mostrará al consultar disponibilidad.</small>
               </div>
             </div>

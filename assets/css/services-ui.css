@@ -267,3 +267,344 @@ html[data-theme="dark"] .service-district-card {
 .service-code-input-wrap:focus-within .service-code-placeholder.is-hidden-placeholder {
   opacity: 0;
 }
+
+
+/* ==========================================================
+   SERVICIOS · cantidades por canal + segundo distrito
+   ========================================================== */
+
+.service-combined-quantity {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--brand-500) 4%, var(--surface));
+}
+
+.service-channel-defaults {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.service-channel-card {
+  position: relative;
+  overflow: hidden;
+  padding: 13px 14px;
+  border: 1px solid color-mix(in srgb, var(--brand-500) 18%, var(--border));
+  border-radius: 12px;
+  background: var(--surface);
+  transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+
+.service-channel-card::after {
+  content: "";
+  position: absolute;
+  inset: auto -18px -28px auto;
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--brand-500) 10%, transparent);
+  pointer-events: none;
+}
+
+.service-channel-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--brand-500) 38%, var(--border));
+  box-shadow: 0 8px 24px rgba(29, 24, 89, .08);
+}
+
+.service-channel-card span,
+.service-channel-card small {
+  display: block;
+  color: var(--text-soft);
+}
+
+.service-channel-card span {
+  margin-bottom: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+
+.service-channel-card strong {
+  display: block;
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+.service-channel-card small {
+  margin-top: 3px;
+  font-size: 10px;
+}
+
+.service-customize-toggle {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 12px;
+  padding: 10px 2px 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+.service-customize-toggle__copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.service-customize-toggle__copy strong {
+  font-size: 12px;
+}
+
+.service-customize-toggle__copy small {
+  color: var(--text-soft);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.service-switch {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  flex: 0 0 42px;
+}
+
+.service-switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.service-switch__track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-soft) 28%, transparent);
+  transition: background .22s ease, box-shadow .22s ease;
+}
+
+.service-switch__track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 7px rgba(0,0,0,.18);
+  transition: transform .22s cubic-bezier(.2,.8,.2,1);
+}
+
+.service-switch input:checked + .service-switch__track {
+  background: var(--brand-500);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-500) 12%, transparent);
+}
+
+.service-switch input:checked + .service-switch__track::after {
+  transform: translateX(18px);
+}
+
+.service-switch input:focus-visible + .service-switch__track {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 2px;
+}
+
+.service-custom-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-height: 0;
+  margin-top: 0;
+  opacity: 0;
+  overflow: hidden;
+  transform: translateY(-6px);
+  transition:
+    max-height .28s ease,
+    margin-top .28s ease,
+    opacity .22s ease,
+    transform .28s ease;
+  pointer-events: none;
+}
+
+.service-custom-fields.is-active {
+  max-height: 160px;
+  margin-top: 12px;
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.service-add-district {
+  width: 100%;
+  min-height: 44px;
+  border: 1px dashed color-mix(in srgb, var(--brand-500) 42%, var(--border));
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--brand-500) 4%, transparent);
+  color: var(--brand-500);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    transform .2s ease,
+    border-color .2s ease,
+    background .2s ease,
+    opacity .2s ease;
+}
+
+.service-add-district:hover {
+  transform: translateY(-1px);
+  border-color: var(--brand-500);
+  background: color-mix(in srgb, var(--brand-500) 8%, transparent);
+}
+
+.service-add-district__icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--brand-500);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1;
+  transition: transform .22s ease;
+}
+
+.service-add-district:hover .service-add-district__icon {
+  transform: rotate(90deg);
+}
+
+.service-add-district.is-hidden-control {
+  display: none;
+}
+
+.service-district-slot {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transform: translateY(-8px);
+  transition:
+    grid-template-rows .3s cubic-bezier(.2,.8,.2,1),
+    opacity .22s ease,
+    transform .3s cubic-bezier(.2,.8,.2,1);
+  pointer-events: none;
+}
+
+.service-district-slot > .service-district-card {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.service-district-slot.is-active {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.service-district-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.service-remove-district {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--danger, #d14343);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.service-remove-district:hover {
+  text-decoration: underline;
+}
+
+.service-channel-totals {
+  min-width: 210px;
+}
+
+.service-channel-totals__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(82px, 1fr));
+  gap: 18px;
+  margin-top: 5px;
+}
+
+.service-channel-totals__grid > div {
+  display: grid;
+  gap: 1px;
+}
+
+.service-channel-totals__grid small {
+  max-width: none;
+  text-align: left;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .07em;
+}
+
+.service-channel-totals__grid strong {
+  font-size: 21px;
+}
+
+html[data-theme="dark"] .service-combined-quantity,
+html[data-theme="dark"] .service-channel-card {
+  background: rgba(255,255,255,.035);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .service-channel-card,
+  .service-custom-fields,
+  .service-add-district,
+  .service-add-district__icon,
+  .service-district-slot,
+  .service-switch__track,
+  .service-switch__track::after {
+    transition: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .service-channel-defaults,
+  .service-custom-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .service-customize-toggle {
+    align-items: flex-start;
+  }
+
+  .service-channel-totals {
+    width: 100%;
+  }
+
+  .service-channel-totals__grid {
+    max-width: 280px;
+  }
+}
+
+@media (max-width: 460px) {
+  .service-channel-defaults,
+  .service-custom-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .service-custom-fields.is-active {
+    max-height: 290px;
+  }
+}
