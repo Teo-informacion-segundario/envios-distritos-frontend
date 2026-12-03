@@ -858,6 +858,79 @@
     els.availabilityPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
+  function assertServiceAvailabilityContract(request, result) {
+    if (request?.tipo !== 'EMAIL_Y_WHATSAPP') return;
+
+    const requestedDistricts = Array.isArray(request.distritos) ? request.distritos : [];
+    const responseDistricts = Array.isArray(result?.distritos) ? result.distritos : [];
+
+    const responseByDistrict = new Map(
+      responseDistricts.map(item => [String(item.distrito || ''), item])
+    );
+
+    for (const expected of requestedDistricts) {
+      const actual = responseByDistrict.get(String(expected.distrito || ''));
+
+      if (!actual) {
+        throw new Error(
+          'CONTRATO_SERVICIOS: la disponibilidad no devolvió el distrito ' +
+          String(expected.distrito || '') +
+          '. No se habilitó la generación.'
+        );
+      }
+
+      const expectedEmail = Number(expected.cantidad_email);
+      const expectedWhatsapp = Number(expected.cantidad_whatsapp);
+      const actualEmail = Number(actual.solicitado_email);
+      const actualWhatsapp = Number(actual.solicitado_whatsapp);
+
+      if (
+        actualEmail !== expectedEmail ||
+        actualWhatsapp !== expectedWhatsapp
+      ) {
+        throw new Error(
+          'CONTRATO_SERVICIOS: la solicitud salió como EMAIL ' +
+          number(expectedEmail) +
+          ' / WHATSAPP ' +
+          number(expectedWhatsapp) +
+          ', pero SERVICIOS respondió EMAIL ' +
+          number(actualEmail) +
+          ' / WHATSAPP ' +
+          number(actualWhatsapp) +
+          '. La generación quedó bloqueada para evitar un corte incorrecto.'
+        );
+      }
+    }
+
+    const expectedEmailTotal = requestedDistricts.reduce(
+      (sum, item) => sum + Number(item.cantidad_email || 0),
+      0
+    );
+
+    const expectedWhatsappTotal = requestedDistricts.reduce(
+      (sum, item) => sum + Number(item.cantidad_whatsapp || 0),
+      0
+    );
+
+    const responseTotals = result?.totales_por_canal || {};
+    const actualEmailTotal = Number(responseTotals.EMAIL);
+    const actualWhatsappTotal = Number(responseTotals.WHATSAPP);
+
+    if (
+      actualEmailTotal !== expectedEmailTotal ||
+      actualWhatsappTotal !== expectedWhatsappTotal
+    ) {
+      throw new Error(
+        'CONTRATO_SERVICIOS: los totales devueltos no coinciden con la solicitud. ' +
+        'Esperado EMAIL ' + number(expectedEmailTotal) +
+        ' / WHATSAPP ' + number(expectedWhatsappTotal) +
+        '; recibido EMAIL ' + number(actualEmailTotal) +
+        ' / WHATSAPP ' + number(actualWhatsappTotal) +
+        '. La generación quedó bloqueada.'
+      );
+    }
+  }
+
   async function queryServiceAvailability() {
     let controlsLocked = false;
 
@@ -877,6 +950,11 @@
         tipo: request.tipo,
         distritos: request.distritos
       });
+
+      assertServiceAvailabilityContract(
+        request,
+        result
+      );
 
       // La consulta terminó. Los campos siguen bloqueados, pero Generar
       // ya puede habilitarse según disponibilidad/reutilización.
@@ -899,7 +977,10 @@
         /c[oó]digo de servicio/i.test(message) &&
         /ya existe en el periodo/i.test(message);
 
-      if (duplicateCode) {
+      if (/^CONTRATO_SERVICIOS:/i.test(message)) {
+        title = 'Cantidades no coinciden';
+        message = message.replace(/^CONTRATO_SERVICIOS:\s*/i, '');
+      } else if (duplicateCode) {
         title = 'Código de servicio duplicado';
         clearServiceCode();
       } else if (/Error in workflow/i.test(message)) {
